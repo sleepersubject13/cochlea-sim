@@ -31,10 +31,19 @@ Read more about this incredible, groundbreaking research [here](https://news.ki.
 > For the graphics, this project uses SFML. However, you do not need to explicitly download or build the library by yourself. The first time you run `cmake -B build` as explained below, CMake, using [FetchContent](https://cmake.org/cmake/help/latest/module/FetchContent.html) (please refer to `/CMakeLists.txt` inside the project's base directory) will take care of this for you. `cmake -B build` might take some time the first time, but subsequent builds will be much faster
 
 ### Building and Running
-1. After making sure you have satisfied the aforementioned requirements, clone this repository.
+1. After making sure you have satisfied the aforementioned requirements, clone this repository:
+
+    ```bash
+    $ git clone https://github.com/sleepersubject13/cochlea-sim.git
+    ```
+    or if you're using SSH instead:
+
+    ```bash
+    $ git clone git@github.com:sleepersubject13/cochlea-sim.git
+    ```
 2. Change directory into its base directory:
 
-    ```base
+    ```bash
     $ cd cochlea-sim
     ```
 3. Run the following commands to generate the necessary build files:
