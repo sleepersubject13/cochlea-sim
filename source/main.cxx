@@ -55,6 +55,13 @@ int main() {
     round_window.setPosition({63.0f, 170.0f});
     round_window.setFillColor(sf::Color(0, 220, 235));
 
+    std::future<AudiogramReport> audiogram_future;
+    std::optional<AudiogramReport> latest_report;
+    bool diagnostic_running{false};
+
+    WindowEventHandler event_handler{window, engine, audiogram_future, latest_report, diagnostic_running};
+
+
 
     // 4. Main 60 FPS Render & Input Loop
     while (window.isOpen()) {
@@ -75,7 +82,7 @@ int main() {
         //  }
         // }
         // ...
-        window.handleEvents(WindowEventHandler{window, engine});
+        window.handleEvents(event_handler);
        
         // --- B. Grab Double-Buffered Snapshot (Zero Physics Stutter) ---
         RenderSnapshot snap {engine.get_render_snapshot()};
@@ -164,26 +171,40 @@ int main() {
         }
         window.draw(viral_cloud);
 
-        // 6. Draw Clinical Telemetry HUD
+
+         if (diagnostic_running && audiogram_future.valid() &&
+            audiogram_future.wait_for(std::chrono::milliseconds(0)) == std::future_status::ready) {
+            
+            latest_report = audiogram_future.get();
+            diagnostic_running = false;
+        }
+
+             // 6. Draw Clinical Telemetry HUD
         if (font_loaded) {
             std::ostringstream hud_stream;
-            hud_stream << 
-                       std::format("CochleaSim | AAV-OTOF Gene Therapy Simulation\n")
-                       <<
-                       std::format("Active AAV Vectors: {}", snap.particle_positions.size())
-                       << 
-                       std::format("   |   Synaptic Spikes: {}", snap.total_spikes)
-                       << 
-                       std::format("   |   Hearing Threshold: {:.1f} dB {}\n", snap.estimated_hearing_db, (snap.estimated_hearing_db <= 45.0f ? "[RESTORED]" : "[IMPAIRED]"))
-                       << 
-                       std::format("Controls: [Left-Click / Space] Inject AAV-OTOF Dose   ")
-                       <<
-                       std::format("[Up/Down] Sound Volume ({}%) ", static_cast<int>(snap.sound_amplitude * 100.0f))
-                       <<
-                       std::format("[R] Reset");
+            hud_stream << std::format("CochleaSim | AAV-OTOF Gene Therapy Simulation\n")
+                       << std::format("Active AAV Vectors: {}", snap.particle_positions.size())
+                       << std::format("   |   Synaptic Spikes: {}", snap.total_spikes)
+                       << std::format("   |   Hearing Threshold: {:.1f} dB {}\n", snap.estimated_hearing_db, (snap.estimated_hearing_db <= 45.0f ? "[RESTORED]" : "[IMPAIRED]"))
+                       << std::format("Controls: [Left-Click / Space] Inject AAV-OTOF Dose   ")
+                       << std::format("[Up/Down] Sound Volume ({}%)   ", static_cast<int>(snap.sound_amplitude * 100.0f))
+                       << std::format("[T] Audiogram   [R] Reset\n");
+
+            // Append live std::packaged_task / std::future Audiogram status
+            if (diagnostic_running) {
+                hud_stream << std::format("[Audiogram] Running pure-tone sweep in background thread...");
+            } else if (latest_report.has_value()) {
+                const auto& report = *latest_report;
+                hud_stream << std::format("[Audiogram Result] Otoferlin: {:.1f}% | Restored Cells: {}/10 | Diagnosis: {}",
+                                          report.avg_otoferlin_pct,
+                                          report.restored_cell_count,
+                                          report.clinical_status);
+            } else {
+                hud_stream << std::format("[Audiogram] Ready (Press [T] to run diagnostic)");
+            }
 
             sf::Text hud_text(font, hud_stream.str(), 15);
-            hud_text.setPosition({70.0f, 22.0f});
+            hud_text.setPosition({70.0f, 16.0f});
             hud_text.setFillColor(sf::Color(220, 232, 245));
             window.draw(hud_text);
         }
