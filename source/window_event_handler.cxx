@@ -1,7 +1,6 @@
 #include "window_event_handler.hpp"
 
-WindowEventHandler::WindowEventHandler(sf::RenderWindow& window, CochleaEngine& engine):
-    m_window{window}, m_engine{engine} {}
+
 
 void WindowEventHandler::operator()(const sf::Event::Closed&) {
     m_window.close();
@@ -17,6 +16,13 @@ void WindowEventHandler::operator()(const sf::Event::KeyPressed& key_pressed) {
         m_engine.adjust_sound_amplitude(-0.10f);
     } else if (key_pressed.code == sf::Keyboard::Key::R) {
         m_engine.reset_simulation();
+        // Reset the clinical audiogram states
+        m_latest_report.reset();
+        m_diagnostic_running = false;
+        m_audiogram_future = std::future<AudiogramReport>{};
+    } else if (key_pressed.code == sf::Keyboard::Key::T && !m_diagnostic_running) {
+        m_audiogram_future = m_engine.run_audiogram_async();
+        m_diagnostic_running = true;
     }
 }
 
